@@ -1,0 +1,21 @@
+schema: osera-patch-evidence/0.1.0
+producer: moderne
+release: 2.1.214.1-backpatch-00001
+baseline: v2.1.214+backpatch.baseline
+fixes:
+  - cve: CVE-2022-45868
+    upstream_fix_url: https://github.com/h2database/h2database/commit/23ee3d0b973923c135fa01356c8eaed40b895393
+    advisory_url: https://nvd.nist.gov/vuln/detail/CVE-2022-45868
+    patch_commit_url: https://github.com/moderne-backpatch-alliance/backpatch-h2database/commit/d94f187
+    basis: adapted
+    artifacts:
+      - com.h2database:h2
+    note: "New in this release; ported onto 2.1.214; fixed at 2.1.214.1-backpatch-00001 (backpatch-h2database@d94f187). The H2 Console administrator password is now accepted only as a salted hash, never as plain text (CVE-2022-45868). `org.h2.tools.Server` run from the command line refuses `-webAdminPassword` with an unsupported-option error. Every other place that sets the password, the `-webAdminPassword` argument of `Server.runTool`, `Server.createWebServer` and `org.h2.tools.Console`, the `webAdminPassword` init parameter of `org.h2.server.web.WebServlet` (which Spring Boot's `spring.h2.console.settings.web-admin-password` sets) and `webAdminPassword` in `.h2.server.properties`, takes only the 128-character hex value that the new `org.h2.server.web.WebServer.encodeAdminPassword(String)` returns for a password of at least 12 characters. If your application, start script or configuration sets a plain admin password in any of these places, the H2 Console no longer starts: it fails with `IllegalArgumentException: Use result of org.h2.server.web.WebServer.encodeAdminPassword(String)`, and `Server` started with `-webAdminPassword` on its command line exits with an error. Generate the hash once with `encodeAdminPassword` and set that value in the servlet init parameter, the Spring Boot property or `.h2.server.properties` instead of the password; on the `Server` command line the option is gone, so move it to `.h2.server.properties` (read through `-properties`) or pass the hash to `Server.runTool` from code."
+tests:
+  commit: d94f187ca0053af7257ae1911c162b0497e0827b
+  command: mvn -B -T1 -Dtest=org/h2/test/junit/TestAllCi.java,org/h2/test/junit/TestWeb.java -DreuseForks=false -Dsurefire.timeout=2700 -DargLine='-ea -Xmx1g -XX:MaxDirectMemorySize=2g' -Dmaven.test.failure.ignore=true clean test in Docker (linux/arm64), where TestAllCi runs TestAll ci, upstream's CI test target -Dh2.exclude=org.h2.test.scripts.TestScript#all,org.h2.test.synth.TestCrashAPI#all,org.h2.test.db.TestFunctions#all,org.h2.test.mvcc.TestMvccMultiThreaded2#all
+  runtime: OpenJDK 1.8.0_514 (Zulu 8.98.0.201, linux/arm64 in Docker), Apache Maven 3.9.16
+  report: h2-2.1.214.1-backpatch-00001-tests.zip
+  report_sha256: 27c279a0ae0e853229f448df644219b189c46c23eed1c78f6fbda6b2f5e57446
+  result: pass
+  note: "192 tests at the patch commit, 0 of them skipped by the suite, 0 failed, 0 errors. Left out of the run as accepted exceptions: org.h2.test.scripts.TestScript#all (red at 2.1.214 on aarch64: 80 errors, all in functions/numeric/log.sql (LN, LOG, LOG10 results differ in the last digit, e.g. LN(3) 1.0986122886681096 for the expected 1.0986122886681098)); org.h2.test.synth.TestCrashAPI#all (red at 2.1.214 on aarch64: it runs the TestScript scripts, failing on the same log.sql results); org.h2.test.db.TestFunctions#all (red at 2.1.214 on aarch64: testToCharFromDateTime gets 08:12:34.5599 for the expected 08:12:34.5600); org.h2.test.mvcc.TestMvccMultiThreaded2#all (at 2.1.214 it hung in testSelectForUpdateConcurrency (threads parked on a latch) in a full run under load; it passes when run alone). Built with upstream's build.sh jar on Zulu 8u282 (Central's h2 2.1.214 jar names Created-By 1.8.0_281-b09; the baseline built here equals Central's jar, 1028 of 1028 classes). The suite is upstream's CI test target, TestAll ci (Build.java testCI; the tag's pom runs it as TestAllJunit), run in Docker on linux/arm64 through a JUnit runner that reports one result per H2 test class from TestAll's own per-class output, plus upstream's TestWeb, this fix's test, once more under its own name."
